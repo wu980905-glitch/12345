@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>懷舊時光戳戳樂 (1948-1990)</title>
+    <style>
+        :root {
+            --paper-red: #d32f2f;
+            --paper-blue: #1976d2;
+            --paper-green: #388e3c;
+            --paper-yellow: #fbc02d;
+            --bg-color: #fdf5e6;
+            --hole-color: #212121;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", "Heiti TC", sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(#e6e6e6 1px, transparent 1px);
+            background-size: 20px 20px;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: #8b4513;
+            text-align: center;
+            font-size: 3rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            background-color: #fff;
+            padding: 10px 30px;
+            border-radius: 50px;
+            border: 3px solid #8b4513;
+        }
+
+        /* 遊戲區域容器 - 仿紙箱外觀 */
+        .game-container {
+            width: 95%;
+            max-width: 900px;
+            background: #d7ccc8;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+            border: 8px solid #5d4037;
+            position: relative;
+        }
+
+        /* 16宮格佈局 */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            aspect-ratio: 1 / 1; /* 保持正方形 */
+        }
+
+        /* 格子設定 */
+        .box {
+            position: relative;
+            background-color: var(--hole-color); /* 戳破後的黑洞 */
+            border-radius: 50%; /* 圓形洞口 */
+            cursor: pointer;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.9);
+            transition: transform 0.2s;
+            aspect-ratio: 1/1;
+        }
+
+        .box:hover {
+            transform: scale(1.02);
+        }
+
+        /* 上面的紙 */
+        .paper {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            border-radius: 50%;
+            backface-visibility: hidden;
+            transition: opacity 0.4s ease, transform 0.3s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            /* 模擬紙張紋理 */
+            background-image: radial-gradient(circle, rgba(255,255,255,0.2) 10%, transparent 10%);
+            background-size: 20px 20px;
+        }
+
+        /* 不同顏色的紙 */
+        .paper.c1 { background-color: var(--paper-red); }
+        .paper.c2 { background-color: var(--paper-blue); }
+        .paper.c3 { background-color: var(--paper-green); }
+        .paper.c4 { background-color: var(--paper-yellow); color: #3e2723; text-shadow: none; }
+
+        /* 已戳破狀態 */
+        .box.poked {
+            cursor: default;
+            transform: none;
+        }
+        
+        .box.poked .paper {
+            opacity: 0; /* 紙張消失 */
+            transform: scale(1.5);
+            pointer-events: none;
+        }
+        
+        /* 戳破後的內部文字 */
+        .box-inner-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #757575;
+            font-size: 1.5rem;
+            font-weight: bold;
+            opacity: 0.5;
+            white-space: nowrap;
+        }
+
+        /* 彈出視窗 (Modal) */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: #fff;
+            width: 90%;
+            max-width: 700px;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.2);
+            border: 8px solid #ffcc00;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-header {
+            font-size: 1.8rem;
+            color: #fff;
+            background: #e65100;
+            display: inline-block;
+            padding: 5px 20px;
+            border-radius: 50px;
+            margin-bottom: 20px;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .question-text {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            text-align: justify;
+            text-align-last: center;
+        }
+
+        /* 朗讀按鈕樣式 */
+        .btn-audio {
+            background-color: #0288d1;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 5px 15px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .btn-audio:hover { background-color: #0277bd; }
+        .btn-audio:active { transform: scale(0.95); }
+
+        .answer-section {
+            display: none; /* 預設隱藏 */
+            background-color: #fff3e0;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border: 3px dashed #ff9800;
+        }
+
+        .answer-text {
+            font-size: 2.5rem;
+            color: #d32f2f;
+            font-weight: 900;
+            margin: 10px 0;
+        }
+
+        .note-text {
+            font-size: 1.4rem;
+            color: #5d4037;
+            margin-top: 15px;
+            font-style: italic;
+            line-height: 1.6;
+        }
+
+        /* 按鈕樣式 */
+        .btn-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.8rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+        }
+        
+        .btn:hover { transform: translateY(-3px); box-shadow: 0 6px 0 rgba(0,0,0,0.2); }
+        .btn:active { transform: translateY(0); box-shadow: none; }
+
+        .btn-reveal {
+            background-color: #f57f17;
+            color: white;
+        }
+
+        .btn-correct {
+            background-color: #2e7d32;
+            color: white;
+            display: none; /* 一開始隱藏，顯示答案後才出來 */
+        }
+        
+        .btn-wrong {
+            background-color: #607d8b; /* 藍灰色 */
+            color: white;
+            display: none; /* 一開始隱藏 */
+        }
+
+        .btn-close {
+            background-color: #e53935;
+            color: white;
+        }
+
+        .control-panel {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .reset-btn {
+            background: #757575;
+            color: white;
+            font-size: 1.2rem;
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+        }
+
+        /* 手機版調整 */
+        @media (max-width: 600px) {
+            h1 { font-size: 2rem; }
+            .grid { gap: 8px; }
+            .paper { font-size: 2rem; }
+            .question-text { font-size: 1.5rem; }
+            .answer-text { font-size: 1.8rem; }
+            .note-text { font-size: 1.1rem; }
+            .btn { font-size: 1.4rem; padding: 12px 25px; }
+            
+            /* 手機版播放器設為全寬，避免太小不好按 */
+            #music-player-container {
+                width: 100% !important;
+                right: 0;
+                left: 0;
+                border-radius: 10px 10px 0 0;
+            }
+        }
+
+        /* --- 新增：音樂播放器樣式 --- */
+        #music-player-container {
+            position: fixed;
+            bottom: 0;
+            right: 20px;
+            width: 300px;
+            background: #333;
+            border-radius: 10px 10px 0 0;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.3);
+            z-index: 2000;
+            transition: transform 0.3s ease;
+            overflow: hidden;
+            border: 2px solid #8b4513;
+        }
+
+        #music-player-header {
+            padding: 10px 15px;
+            background: #d32f2f; /* 紅色喜氣 */
+            color: white;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            user-select: none;
+        }
+
+        #music-player-header:hover {
+            background: #b71c1c;
+        }
+
+        #music-body {
+            height: 200px; /* 影片高度 */
+            transition: height 0.3s ease;
+            background: #000;
+        }
+
+        /* 縮小狀態的樣式 */
+        #music-player-container.minimized #music-body {
+            height: 0; /* 隱藏影片區域 */
+        }
+
+        #music-player-container.minimized {
+            /* 寬度可選：保持原寬或變窄，這裡保持原寬讓標題清楚 */
+        }
+
+        .toggle-icon {
+            font-size: 1.2rem;
+            transition: transform 0.3s;
+        }
+        
+        #music-player-container.minimized .toggle-icon {
+            transform: rotate(180deg); /* 箭頭轉向 */
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🏮 懷舊時光戳戳樂 🏮</h1>
+
+    <div class="game-container">
+        <div class="grid" id="gameGrid">
+            <!-- 格子由 JS 產生 -->
+        </div>
+    </div>
+
+    <div class="control-panel">
+        <button class="reset-btn" onclick="resetGame()">🔄 重新開始遊戲</button>
+    </div>
+
+    <!-- --- 新增：音樂播放器 HTML --- -->
+    <div id="music-player-container">
+        <!-- 點擊此標題列可縮小/展開 -->
+        <div id="music-player-header" onclick="toggleMusicPlayer()" title="點擊縮小/展開">
+            <span>🎵 懷舊配樂 (點我縮小)</span>
+            <span class="toggle-icon">▼</span>
+        </div>
+        <div id="music-body">
+            <!-- 
+                YouTube 影片嵌入 
+                src 網址中的 fT-q61C021c 是影片 ID，您可以替換成您喜歡的影片 ID
+                autoplay=0: 不自動播放 (瀏覽器通常會擋自動播放)
+                loop=1 & playlist=...: 讓影片循環播放
+            -->
+            <iframe width="100%" height="200" 
+                src="https://www.youtube.com/embed/fT-q61C021c?autoplay=0&loop=1&playlist=fT-q61C021c" 
+                title="Background Music" 
+                frameborder="0" 
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                allowfullscreen>
+            </iframe>
+        </div>
+    </div>
+    <!-- -------------------------- -->
+
+    <!-- 彈出視窗 -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal-content">
+            <div class="modal-header" id="modalCategory">類別：生活</div>
+            
+            <div style="text-align: center;">
+                <button class="btn-audio" onclick="readQuestion()">🔊 唸題目</button>
+            </div>
+            
+            <div class="question-text" id="modalQuestion">
+                題目載入中...
+            </div>
+            
+            <div class="answer-section" id="modalAnswerBlock">
+                <div class="answer-text" id="modalAnswer">答案</div>
+                <div class="note-text" id="modalNote">話匣子</div>
+            </div>
+
+            <div class="btn-container">
+                <button class="btn btn-reveal" id="revealBtn" onclick="showAnswer()">✨ 看答案</button>
+                <button class="btn btn-correct" id="correctBtn" onclick="playCheer()">🎉 答對了！</button>
+                <button class="btn btn-wrong" id="wrongBtn" onclick="playSad()">😢 沒答對</button>
+                <button class="btn btn-close" onclick="closeModal()">關閉 X</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 題目資料庫 (16題)
+        const questions = [
+            { id: 1, category: "電視布袋戲", q: "1970年，有一部布袋戲創下97%收視率，主角是「雲州大儒俠」，請問他是誰？", a: "史艷文", note: "🗣 話匣子：當時農夫不種田、學生不考試，大家都守在電視前！" },
+            { id: 2, category: "經典電影", q: "1963年，凌波主演的黃梅調電影，讓台北變成「狂人城」，這部電影是？", a: "梁山伯與祝英台", note: "🗣 話匣子：您會唱《遠山含笑》嗎？" },
+            { id: 3, category: "經典電視劇", q: "主題曲唱著「開封有個～」，額頭上有個月亮的青天大老爺是誰？", a: "包青天", note: "🗣 話匣子：您最喜歡哪一代的展昭？" },
+            { id: 4, category: "綜藝節目", q: "台灣最長壽歌唱節目，如果五度五關，主持人會幫你戴獎牌。這是？", a: "五燈獎", note: "🗣 話匣子：一個燈、兩個燈...五個燈！" },
+            { id: 5, category: "生活家電", q: "台灣廚房神器，號稱用不壞，煮飯燉肉全靠它。廣告歌是「__寶寶」。", a: "大同電鍋", note: "🗣 話匣子：以前嫁女兒是不是都要送這個當嫁妝？" },
+            { id: 6, category: "交通工具", q: "早期載瓦斯、載全家出遊都靠這台125cc的打檔機車，它是？", a: "野狼125", note: "🗣 話匣子：那時候騎這台去約會很「瞎趴」喔！" },
+            { id: 7, category: "發財夢", q: "以前每個月5號、15號、25號開獎，大家會拿來對號碼的券叫什麼？", a: "愛國獎券", note: "🗣 話匣子：以前中過獎嗎？是不是都要聽收音機開獎？" },
+            { id: 8, category: "居家良藥", q: "綠色小瓶子，肚子痛、頭暈都要擦，廣告歌是「__～__～爸爸愛用__」。", a: "綠油精", note: "🗣 話匣子：味道真的很涼，大家都會唱那首歌！" },
+            { id: 9, category: "古早味飲料", q: "台灣專屬的黑色汽水，有人說感冒時加點鹽巴喝會好，它是？", a: "黑松沙士", note: "🗣 話匣子：您喜歡加鹽巴喝嗎？" },
+            { id: 10, category: "路邊零食", q: "路邊阿伯轉著黑色壓力爐，聽到「砰！」的一聲就有香噴噴的點心，這是？", a: "爆米香", note: "🗣 話匣子：您喜歡吃切塊的，還是抓散的吃？" },
+            { id: 11, category: "西式速食", q: "1984年來台的第一家美式速食店，有小丑叔叔，大家排隊為了吃漢堡。它是？", a: "麥當勞", note: "🗣 話匣子：第一次吃漢堡是不是覺得很貴？" },
+            { id: 12, category: "童年飲料", q: "小時候阿姨騎腳踏車送來的乳酸飲料，酸酸甜甜一小瓶，它是？", a: "養樂多", note: "🗣 話匣子：您是撕開鋁箔紙喝，還是咬破瓶底喝？" },
+            { id: 13, category: "台灣棒球", q: "1969年，台東這支小學棒球隊打敗日本，開啟了台灣半夜看棒球的熱潮。", a: "紅葉少棒隊", note: "🗣 話匣子：贏的時候大家有沒有放鞭炮？" },
+            { id: 14, category: "體育英雄", q: "1960年羅馬奧運，拿下十項全能銀牌的「亞洲鐵人」是誰？", a: "楊傳廣", note: "🗣 話匣子：他真的是當時台灣的大英雄！" },
+            { id: 15, category: "舊版鈔票", q: "以前的百元大鈔是紅色的，大家叫它「紅幾雷」，請問那是多少錢？", a: "一百元", note: "🗣 話匣子：以前拿這一張去菜市場，可以買好多菜！" },
+            { id: 16, category: "時代口號", q: "以前學校牆壁標語，前面是「莊敬...」，後面接哪兩個字？", a: "自強 (莊敬自強)", note: "🗣 話匣子：還有「處變不驚」！" }
+        ];
+
+        let currentBoxId = null;
+
+        // 初始化遊戲
+        function initGame() {
+            const grid = document.getElementById('gameGrid');
+            grid.innerHTML = ''; 
+
+            // 保持固定順序
+            const displayQuestions = questions;
+
+            displayQuestions.forEach((item, index) => {
+                const box = document.createElement('div');
+                box.className = 'box';
+                box.id = `box-${index}`;
+                box.setAttribute('role', 'button');
+                box.setAttribute('aria-label', `第 ${index + 1} 題`);
+                box.onclick = () => openBox(index, item);
+
+                // 隨機分配紙張顏色
+                const colors = ['c1', 'c2', 'c3', 'c4'];
+                // 為了視覺好看，讓顏色交錯
+                const colorIndex = (index % 4 + Math.floor(index / 4)) % 4;
+                const paperColor = colors[colorIndex];
+
+                const paper = document.createElement('div');
+                paper.className = `paper ${paperColor}`;
+                paper.textContent = index + 1; // 顯示數字 1-16
+
+                const innerText = document.createElement('div');
+                innerText.className = 'box-inner-text';
+                innerText.textContent = '已兌換';
+
+                box.appendChild(innerText);
+                box.appendChild(paper);
+                grid.appendChild(box);
+            });
+        }
+
+        // 開啟格子
+        function openBox(index, item) {
+            const box = document.getElementById(`box-${index}`);
+            if (box.classList.contains('poked')) return; 
+
+            // 停止之前的語音（如果有）
+            window.speechSynthesis.cancel();
+
+            currentBoxId = `box-${index}`;
+            
+            // 設定彈窗內容
+            document.getElementById('modalCategory').textContent = item.category;
+            document.getElementById('modalQuestion').textContent = item.q;
+            document.getElementById('modalAnswer').textContent = item.a;
+            document.getElementById('modalNote').textContent = item.note;
+            
+            // 重置彈窗狀態 (隱藏答案與按鈕)
+            document.getElementById('modalAnswerBlock').style.display = 'none';
+            document.getElementById('revealBtn').style.display = 'inline-block';
+            document.getElementById('correctBtn').style.display = 'none'; 
+            document.getElementById('wrongBtn').style.display = 'none';
+
+            // 顯示彈窗
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        // 朗讀功能
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // 停止之前的
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-TW'; 
+                utterance.rate = 0.9; 
+                utterance.pitch = 1; 
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // 朗讀題目
+        function readQuestion() {
+            const text = document.getElementById('modalQuestion').textContent;
+            speakText(text);
+        }
+
+        // 顯示答案
+        function showAnswer() {
+            document.getElementById('modalAnswerBlock').style.display = 'block';
+            document.getElementById('revealBtn').style.display = 'none'; 
+            document.getElementById('correctBtn').style.display = 'inline-block'; // 顯示答對
+            document.getElementById('wrongBtn').style.display = 'inline-block'; // 顯示答錯
+        }
+
+        // 播放歡呼音效與語音
+        function playCheer() {
+            // 語音
+            speakText("恭喜答對了！");
+
+            // 音效
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            const ctx = new AudioContext();
+            
+            // 和弦 C5, E5, G5, C6
+            const notes = [523.25, 659.25, 783.99, 1046.50]; 
+            const start = ctx.currentTime;
+            
+            notes.forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                
+                osc.type = 'triangle';
+                osc.frequency.value = freq;
+                
+                // 加大音量 (從0.1改為0.5)
+                gain.gain.setValueAtTime(0.5, start + i * 0.12);
+                gain.gain.exponentialRampToValueAtTime(0.001, start + i * 0.12 + 0.5);
+                
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                
+                osc.start(start + i * 0.12);
+                osc.stop(start + i * 0.12 + 0.5);
+            });
+        }
+
+        // 播放失落音效
+        function playSad() {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            const ctx = new AudioContext();
+
+            const start = ctx.currentTime;
+            
+            // 產生一個滑稽的下降音調 (Wah-wah-wah)
+            // 第一聲
+            createWah(ctx, 400, 300, start, 0.4);
+            // 第二聲
+            createWah(ctx, 300, 200, start + 0.4, 0.4);
+            // 第三聲 (長一點)
+            createWah(ctx, 200, 100, start + 0.8, 0.8);
+        }
+
+        function createWah(ctx, startFreq, endFreq, startTime, duration) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            
+            osc.type = 'sawtooth'; // 鋸齒波聽起來比較粗獷/滑稽
+            osc.frequency.setValueAtTime(startFreq, startTime);
+            osc.frequency.linearRampToValueAtTime(endFreq, startTime + duration);
+            
+            gain.gain.setValueAtTime(0.2, startTime);
+            gain.gain.linearRampToValueAtTime(0.001, startTime + duration);
+            
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            
+            osc.start(startTime);
+            osc.stop(startTime + duration);
+        }
+
+        // 關閉彈窗並戳破格子
+        function closeModal() {
+            window.speechSynthesis.cancel();
+            document.getElementById('modal').style.display = 'none';
+            
+            if (currentBoxId) {
+                const box = document.getElementById(currentBoxId);
+                if (!box.classList.contains('poked')) {
+                    box.classList.add('poked');
+                }
+            }
+        }
+
+        // 重置遊戲
+        function resetGame() {
+            if(confirm("確定要將所有格子復原嗎？")) {
+                initGame();
+            }
+        }
+
+        // --- 新增：音樂播放器縮放控制 ---
+        function toggleMusicPlayer() {
+            const container = document.getElementById('music-player-container');
+            const headerText = container.querySelector('#music-player-header span');
+            
+            if (container.classList.contains('minimized')) {
+                // 展開
+                container.classList.remove('minimized');
+                headerText.textContent = '🎵 懷舊配樂 (點我縮小)';
+            } else {
+                // 縮小
+                container.classList.add('minimized');
+                headerText.textContent = '🎵 音樂播放中 (點我展開)';
+            }
+        }
+
+        // 啟動
+        initGame();
+
+    </script>
+</body>
+</html>
